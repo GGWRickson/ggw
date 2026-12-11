@@ -1,6 +1,67 @@
 "use client";
 
+import { useState } from "react";
+import { supabase } from "../../lib/supabase.js";
+
 export default function Register() {
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    setMessage("");
+    setError("");
+
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+      setError("Username must be 3–20 characters, using letters, numbers or underscores.");
+      return;
+    }
+
+    setLoading(true);
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          username,
+          display_name: displayName
+        }
+      }
+    });
+
+    setLoading(false);
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    if (data.session) {
+      setMessage("Welcome to GGW! Your account has been created.");
+    } else {
+      setMessage("Account created! Check your email for a confirmation link.");
+    }
+  }
+
+  const inputStyle = {
+    display: "block",
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "14px",
+    marginTop: "8px",
+    marginBottom: "20px",
+    background: "#080b12",
+    border: "1px solid #303647",
+    borderRadius: "8px",
+    color: "white"
+  };
+
   return (
     <main style={{
       minHeight: "100vh",
@@ -28,73 +89,61 @@ export default function Register() {
           Create your identity
         </h2>
 
-        <p style={{
-          color: "#999",
-          textAlign: "center",
-          marginBottom: "28px"
-        }}>
+        <p style={{ color: "#999", textAlign: "center" }}>
           One world. All gamers. All games.
         </p>
 
-        <form onSubmit={(e) => {
-          e.preventDefault();
-          alert("Registration will be connected to Supabase next!");
-        }}>
+        <form onSubmit={handleRegister}>
           <label>Username</label>
-          <input required minLength="3" maxLength="20"
-            placeholder="Choose your GGW username"
-            style={inputStyle} />
+          <input required minLength={3} maxLength={20}
+            value={username}
+            onChange={e => setUsername(e.target.value)}
+            placeholder="Your unique GGW username"
+            style={inputStyle}
+          />
 
           <label>Display name</label>
-          <input required placeholder="How gamers see you"
-            style={inputStyle} />
+          <input required
+            value={displayName}
+            onChange={e => setDisplayName(e.target.value)}
+            placeholder="Your display name"
+            style={inputStyle}
+          />
 
           <label>Email</label>
           <input required type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
             placeholder="you@example.com"
-            style={inputStyle} />
+            style={inputStyle}
+          />
 
           <label>Password</label>
-          <input required type="password" minLength="8"
+          <input required type="password" minLength={8}
+            value={password}
+            onChange={e => setPassword(e.target.value)}
             placeholder="At least 8 characters"
-            style={inputStyle} />
+            style={inputStyle}
+          />
 
-          <button type="submit" style={{
+          {error && <p style={{ color: "#ff7777" }}>{error}</p>}
+          {message && <p style={{ color: "#8b7cff" }}>{message}</p>}
+
+          <button disabled={loading} type="submit" style={{
             width: "100%",
-            marginTop: "24px",
+            marginTop: "12px",
             padding: "15px",
             background: "#7965ff",
             color: "white",
             border: "none",
             borderRadius: "8px",
-            fontWeight: "bold"
+            fontWeight: "bold",
+            cursor: "pointer"
           }}>
-            CREATE ACCOUNT
+            {loading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
           </button>
         </form>
-
-        <p style={{
-          textAlign: "center",
-          color: "#888",
-          fontSize: "13px",
-          marginTop: "24px"
-        }}>
-          Already part of GGW? Sign in soon.
-        </p>
       </section>
     </main>
   );
 }
-
-const inputStyle = {
-  display: "block",
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "14px",
-  marginTop: "8px",
-  marginBottom: "20px",
-  background: "#080b12",
-  border: "1px solid #303647",
-  borderRadius: "8px",
-  color: "white"
-};
